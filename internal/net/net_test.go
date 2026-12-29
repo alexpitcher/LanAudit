@@ -138,7 +138,8 @@ func TestListInterfaces(t *testing.T) {
 		if iface.Name == "" {
 			t.Error("interface name should not be empty")
 		}
-		if iface.MTU <= 0 {
+		// macOS reports 0 for some USB controller interfaces, such as XHC12.
+		if iface.MTU < 0 {
 			t.Errorf("interface %s has invalid MTU: %d", iface.Name, iface.MTU)
 		}
 	}
