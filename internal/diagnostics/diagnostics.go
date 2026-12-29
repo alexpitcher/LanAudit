@@ -183,7 +183,7 @@ func parsePingOutput(output string) (PingResult, error) {
 	}
 
 	// Extract RTT (use avg as median approximation)
-	rttRe := regexp.MustCompile(`min/avg/max/stddev = ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms`)
+	rttRe := regexp.MustCompile(`min/avg/max/(?:std|m)dev = ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms`)
 	if matches := rttRe.FindStringSubmatch(output); len(matches) >= 3 {
 		avg, _ := strconv.ParseFloat(matches[2], 64)
 		result.MedianRTT = time.Duration(avg * float64(time.Millisecond))

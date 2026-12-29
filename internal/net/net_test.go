@@ -45,6 +45,18 @@ destination: default
 	}
 }
 
+func TestParseLinuxDefaultGateway(t *testing.T) {
+	got, err := parseLinuxDefaultGateway("default via 192.0.2.1 dev eth0 proto dhcp metric 100\ndefault via 198.51.100.1 dev wlan0 metric 600\n")
+	if err != nil || got != "192.0.2.1" {
+		t.Errorf("parseLinuxDefaultGateway() = %q, %v, want 192.0.2.1", got, err)
+	}
+	for _, output := range []string{"", "default dev ppp0 scope link\n"} {
+		if got, err := parseLinuxDefaultGateway(output); err == nil {
+			t.Errorf("parseLinuxDefaultGateway(%q) = %q, want an error", output, got)
+		}
+	}
+}
+
 func TestParseScutilDNS(t *testing.T) {
 	data, err := os.ReadFile("testdata/scutil_dns.txt")
 	if err != nil {
@@ -126,7 +138,8 @@ func TestListInterfaces(t *testing.T) {
 		if iface.Name == "" {
 			t.Error("interface name should not be empty")
 		}
-		if iface.MTU <= 0 {
+		// macOS reports 0 for some USB controller interfaces, such as XHC12.
+		if iface.MTU < 0 {
 			t.Errorf("interface %s has invalid MTU: %d", iface.Name, iface.MTU)
 		}
 	}

@@ -63,6 +63,13 @@ rtt min/avg/max/stddev = 1.234/1.759/2.345/0.456 ms`,
 			wantRTT:  1759 * time.Microsecond,
 		},
 		{
+			name: "Linux (iputils)",
+			output: `4 packets transmitted, 4 received, 0% packet loss, time 3004ms
+rtt min/avg/max/mdev = 0.046/0.055/0.063/0.006 ms`,
+			wantLoss: 0.0,
+			wantRTT:  55 * time.Microsecond,
+		},
+		{
 			name: "partial loss",
 			output: `--- 192.168.1.1 ping statistics ---
 4 packets transmitted, 2 received, 50.0% packet loss, time 3005ms

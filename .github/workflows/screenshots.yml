@@ -1,0 +1,45 @@
+name: Screenshots
+# Takes the README pictures of the real program. On a branch they are committed to that branch; on main they are only uploaded.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/screenshots/**', '.github/workflows/screenshots.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install ttyd, lldpd and Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ttyd lldpd libpcap-dev
+          sudo systemctl disable --now lldpd ttyd || true
+          npm install --no-save --no-package-lock playwright@1.63.0
+          sudo env "PATH=$PATH" npx playwright install --with-deps chromium
+      - run: go build -o /tmp/lanaudit ./cmd/lanaudit
+      - name: Take the pictures
+        run: |
+          sudo env "PATH=$PATH" scripts/screenshots/run.sh /tmp/lanaudit docs/screenshots
+          sudo chown -R "$USER" docs/screenshots
+      - uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: docs/screenshots }
+      - name: Commit the pictures to this branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/screenshots
+          git diff --cached --quiet && exit 0
+          git commit -m "Screenshots of ${GITHUB_SHA::7} (CI run $GITHUB_RUN_ID)"
+          git push origin "HEAD:$GITHUB_REF_NAME"

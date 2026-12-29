@@ -1,10 +1,13 @@
 package console
 
 import (
+	"runtime"
 	"testing"
 )
 
 func TestFilterBluetoothAndDebug(t *testing.T) {
+	// Linux only lists its own USB and built-in port names, so macOS names are excluded there.
+	macNames := runtime.GOOS != "linux"
 	tests := []struct {
 		name string
 		path string
@@ -12,8 +15,8 @@ func TestFilterBluetoothAndDebug(t *testing.T) {
 	}{
 		{"USB serial", "/dev/ttyUSB0", true},
 		{"USB ACM", "/dev/ttyACM0", true},
-		{"macOS cu", "/dev/cu.usbserial-XXXX", true},
-		{"macOS tty", "/dev/tty.usbserial-XXXX", true},
+		{"macOS cu", "/dev/cu.usbserial-XXXX", macNames},
+		{"macOS tty", "/dev/tty.usbserial-XXXX", macNames},
 		{"Bluetooth", "/dev/tty.Bluetooth-Incoming-Port", false},
 		{"AirPods", "/dev/cu.AirPods-SPP", false},
 		{"Wireless", "/dev/tty.wireless", false},
@@ -34,15 +37,30 @@ func TestFilterBluetoothAndDebug(t *testing.T) {
 }
 
 func TestGenerateFriendlyName(t *testing.T) {
-	tests := []struct {
+	type nameTest struct {
 		path string
 		want string
-	}{
-		{"/dev/ttyUSB0", "ttyUSB0"}, // Returns basename on macOS
-		{"/dev/ttyACM1", "ttyACM1"},
-		{"/dev/ttyS0", "ttyS0"},
-		{"/dev/cu.usbserial-FT123456", "usbserial-FT123456"},
-		{"/dev/tty.usbmodem12345", "usbmodem12345"},
+	}
+	// Names depend on the platform the program runs on.
+	var tests []nameTest
+	switch runtime.GOOS {
+	case "darwin":
+		tests = []nameTest{
+			{"/dev/ttyUSB0", "ttyUSB0"},
+			{"/dev/ttyACM1", "ttyACM1"},
+			{"/dev/ttyS0", "ttyS0"},
+			{"/dev/cu.usbserial-FT123456", "usbserial-FT123456"},
+			{"/dev/tty.usbmodem12345", "usbmodem12345"},
+		}
+	case "linux":
+		tests = []nameTest{
+			{"/dev/ttyUSB0", "USB Serial 0"},
+			{"/dev/ttyACM1", "USB ACM 1"},
+			{"/dev/ttyS0", "Serial Port 0"},
+			{"/dev/ttyAMA0", "ttyAMA0"},
+		}
+	default:
+		tests = []nameTest{{"/dev/ttyS0", "ttyS0"}}
 	}
 
 	for _, tt := range tests {
