@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 )
 
@@ -243,8 +244,16 @@ func isVirtualInterface(name, mac string) bool {
 	return false
 }
 
-// getDefaultGateway retrieves the default gateway (macOS implementation)
+// getDefaultGateway retrieves the default gateway
 func getDefaultGateway() (string, error) {
+	if runtime.GOOS == "linux" {
+		output, err := exec.Command("ip", "route", "show", "default").Output()
+		if err != nil {
+			return "", err
+		}
+		return parseLinuxDefaultGateway(string(output))
+	}
+
 	cmd := exec.Command("route", "-n", "get", "default")
 	output, err := cmd.Output()
 	if err != nil {
@@ -260,6 +269,16 @@ func parseDefaultGateway(output string) (string, error) {
 	matches := re.FindStringSubmatch(output)
 	if len(matches) < 2 {
 		return "", fmt.Errorf("gateway not found in route output")
+	}
+	return matches[1], nil
+}
+
+// parseLinuxDefaultGateway extracts the gateway from `ip route show default`
+func parseLinuxDefaultGateway(output string) (string, error) {
+	re := regexp.MustCompile(`(?m)^default via (\S+)`)
+	matches := re.FindStringSubmatch(output)
+	if len(matches) < 2 {
+		return "", fmt.Errorf("no default route with a gateway")
 	}
 	return matches[1], nil
 }

@@ -25,6 +25,24 @@ A cross-platform (macOS first) terminal-based network diagnostics tool designed 
 - **LLDP Discovery** - Passive LLDP neighbor discovery
 - **Serial Console** - Full serial console with baud probing and device fingerprinting
 
+## Screenshots
+
+LanAudit 0.1.0-mvp in a 120×35 terminal, on Linux, with example names and addresses.
+
+![Interface picker listing two interfaces](docs/screenshots/interface-picker.png)
+*Choosing an interface at startup.*
+
+![Diagnostics view with link, gateway, ping, DNS and HTTPS results](docs/screenshots/diagnostics.png)
+*Diagnostics: link, gateway, ping, DNS and HTTPS. The time limit was raised to 10 seconds in Settings.*
+
+![LLDP view with one neighbour, example-switch, on port 1/1/12](docs/screenshots/lldp-neighbour.png)
+*An LLDP neighbour with its switch name and port. The neighbour here is `lldpd` on a virtual link.*
+
+![Serial console view that identified an Aruba AOS-CX device](docs/screenshots/serial-console.png)
+*The serial console recognising a device by its prompt. The device here is a script on a virtual serial port, not real hardware.*
+
+[screenshots.yml](.github/workflows/screenshots.yml) takes them.
+
 ## Quick Start (macOS)
 
 ### Build Instructions
